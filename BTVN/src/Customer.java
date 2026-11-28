@@ -1,5 +1,3 @@
-package model;
-
 public class Customer {
     private String id;
     private String name;
@@ -15,16 +13,20 @@ public class Customer {
         return id;
     }
 
+    public void setId(String id) {
+        this.id = id;
+    }
+
     public String getName() {
         return name;
     }
 
-    public String getPhone() {
-        return phone;
-    }
-
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getPhone() {
+        return phone;
     }
 
     public void setPhone(String phone) {
@@ -33,6 +35,6 @@ public class Customer {
 
     @Override
     public String toString() {
-        return id + " | " + name + " | " + phone;
+        return id + " - " + name + " (" + phone + ")";
     }
 }

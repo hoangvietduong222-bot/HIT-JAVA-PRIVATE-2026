@@ -1,40 +1,23 @@
-import model.Book;
-import model.CartItem;
-import model.Customer;
-import model.Order;
-import model.Product;
-
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Scanner;
 
 public class HitShop {
-    private static final Customer currentCustomer =
-            new Customer("C01", "Linh Nguyễn", "0900000001");
-    private static final List<CartItem> cart = new ArrayList<>();
-
-    // Danh sách sản phẩm chứa P01, P02 và Book P03
-    private static final List<Product> products = new ArrayList<>();
-
-    static {
-        products.add(new Product("P01", "Áo thun", 150000.0, 20));
-        products.add(new Product("P02", "Bình nước", 50000.0, 10));
-        products.add(new Book("P03", "Java cơ bản", 120000.0, 5, "An Nguyen"));
-    }
+    private static final ProductService productService = new ProductServiceImpl();
+    private static final OrderService orderService = new OrderServiceImpl();
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         int choice;
 
         do {
-            System.out.println("========== Menu ==========");
-            System.out.println("1. Thêm mặt hàng");
-            System.out.println("2. Xóa mặt hàng");
-            System.out.println("3. Xem giỏ hàng");
-            System.out.println("4. Xem tổng tiền");
+            System.out.println("\n===== HITSHOP - QUẢN LÝ ĐƠN HÀNG =====");
+            System.out.println("1. Thêm đơn hàng");
+            System.out.println("2. Xem danh sách đơn hàng");
+            System.out.println("3. Sửa đơn hàng theo ID");
+            System.out.println("4. Xóa đơn hàng theo ID");
+            System.out.println("5. Kiểm tra sản phẩm có đắt không");
+            System.out.println("6. Thanh toán đơn hàng");
             System.out.println("0. Thoát");
-            System.out.println("==========================");
-            System.out.print("Chọn: ");
+            System.out.print("Chọn chức năng: ");
 
             try {
                 choice = Integer.parseInt(sc.nextLine().trim());
@@ -46,18 +29,29 @@ public class HitShop {
 
             switch (choice) {
                 case 1:
-                    handleAddFlow(sc);
+                    handleAddOrder(sc);
                     break;
                 case 2:
-                    handleRemoveFlow(sc);
+                    orderService.printOrders();
                     break;
                 case 3:
-                    printItems();
+                    System.out.print("Nhập mã đơn hàng cần sửa: ");
+                    String updateId = sc.nextLine().trim();
+                    orderService.updateOrder(updateId);
                     break;
                 case 4:
-                    System.out.println("Tổng tiền: " + calculateTotal());
+                    System.out.print("Nhập mã đơn hàng cần xóa: ");
+                    String deleteId = sc.nextLine().trim();
+                    orderService.deleteOrder(deleteId);
+                    break;
+                case 5:
+                    handleCheckExpensive(sc);
+                    break;
+                case 6:
+                    handlePayment(sc);
                     break;
                 case 0:
+                    System.out.println("Thoát chương trình.");
                     break;
                 default:
                     System.out.println("Lựa chọn không hợp lệ.");
@@ -68,99 +62,118 @@ public class HitShop {
         sc.close();
     }
 
-    private static void handleAddFlow(Scanner sc) {
-        System.out.println("Danh sách sản phẩm:");
-        // Một vòng lặp gọi getDescription() đa hình cho mọi phần tử
-        for (Product p : products) {
-            System.out.println(p.getId() + " | " + p.getDescription() + " | Giá: " + p.getPrice());
+    // 1. Thêm đơn hàng
+    private static void handleAddOrder(Scanner sc) {
+        System.out.print("Nhập mã đơn hàng: ");
+        String orderId = sc.nextLine().trim();
+
+        System.out.print("Nhập mã khách hàng: ");
+        String customerId = sc.nextLine().trim();
+        System.out.print("Nhập tên khách hàng: ");
+        String customerName = sc.nextLine().trim();
+        System.out.print("Nhập số điện thoại khách hàng: ");
+        String customerPhone = sc.nextLine().trim();
+        Customer customer = new Customer(customerId, customerName, customerPhone);
+
+        System.out.println("=== Chọn loại sản phẩm ===");
+        System.out.println("1. Product - Sản phẩm thông thường");
+        System.out.println("2. Book - Sách");
+        System.out.println("3. Cake - Bánh");
+        System.out.print("Lựa chọn của bạn: ");
+
+        int type;
+        try {
+            type = Integer.parseInt(sc.nextLine().trim());
+        } catch (NumberFormatException e) {
+            System.out.println("Loại sản phẩm không hợp lệ!");
+            return;
         }
 
-        System.out.print("Nhập mã sản phẩm: ");
-        String code = sc.nextLine().trim();
-
-        Product selectedProduct = null;
-        for (Product p : products) {
-            if (p.getId().equalsIgnoreCase(code)) {
-                selectedProduct = p;
-                break;
-            }
+        if (type < 1 || type > 3) {
+            System.out.println("Loại sản phẩm không hợp lệ!");
+            return;
         }
 
-        if (selectedProduct == null) {
+        System.out.print("Nhập ID sản phẩm: ");
+        String productId = sc.nextLine().trim();
+        System.out.print("Nhập tên sản phẩm: ");
+        String productName = sc.nextLine().trim();
+        System.out.print("Nhập giá sản phẩm: ");
+        double price = Double.parseDouble(sc.nextLine().trim());
+        System.out.print("Nhập số lượng tồn kho: ");
+        int stock = Integer.parseInt(sc.nextLine().trim());
+
+        Product product;
+        if (type == 1) {
+            product = new GeneralProduct(productId, productName, price, stock);
+        } else if (type == 2) {
+            System.out.print("Nhập tên tác giả: ");
+            String author = sc.nextLine().trim();
+            product = new Book(productId, productName, price, stock, author);
+        } else {
+            System.out.print("Nhập thương hiệu bánh: ");
+            String brand = sc.nextLine().trim();
+            product = new Cake(productId, productName, price, stock, brand);
+        }
+
+        // Lưu sản phẩm vào ProductService
+        productService.addProduct(product);
+
+        System.out.print("Nhập số lượng mua: ");
+        int quantity = Integer.parseInt(sc.nextLine().trim());
+
+        // Tạo và lưu đơn hàng vào OrderService
+        Order order = new Order(orderId, customer, product, quantity);
+        orderService.addOrder(order);
+        System.out.println("Thêm đơn hàng thành công!");
+    }
+
+    // 5. Kiểm tra sản phẩm có đắt không
+    private static void handleCheckExpensive(Scanner sc) {
+        System.out.print("Nhập ID sản phẩm cần kiểm tra: ");
+        String productId = sc.nextLine().trim();
+
+        Product product = productService.findById(productId);
+        if (product == null) {
             System.out.println("Không tìm thấy sản phẩm.");
             return;
         }
 
-        System.out.print("Nhập số lượng: ");
-        int quantity;
+        if (product.isExpensive()) {
+            System.out.println("Sản phẩm đắt.");
+        } else {
+            System.out.println("Sản phẩm không đắt.");
+        }
+    }
+
+    // 6. Thanh toán đơn hàng qua Interface PaymentService
+    private static void handlePayment(Scanner sc) {
+        System.out.print("Nhập ID đơn hàng cần thanh toán: ");
+        String orderId = sc.nextLine().trim();
+
+        System.out.println("=== Chọn hình thức thanh toán ===");
+        System.out.println("1. MoMo");
+        System.out.println("2. HITBank");
+        System.out.print("Lựa chọn của bạn: ");
+
+        int method;
         try {
-            quantity = Integer.parseInt(sc.nextLine().trim());
+            method = Integer.parseInt(sc.nextLine().trim());
         } catch (NumberFormatException e) {
-            System.out.println("Số lượng phải lớn hơn 0.");
+            System.out.println("Hình thức thanh toán không hợp lệ!");
             return;
         }
 
-        if (quantity <= 0) {
-            System.out.println("Số lượng phải lớn hơn 0.");
+        PaymentService paymentService;
+        if (method == 1) {
+            paymentService = new MoMoPaymentService();
+        } else if (method == 2) {
+            paymentService = new BankPaymentService();
+        } else {
+            System.out.println("Hình thức thanh toán không hợp lệ!");
             return;
         }
 
-        addItem(selectedProduct, quantity);
-    }
-
-    private static void handleRemoveFlow(Scanner sc) {
-        System.out.print("Bạn muốn xóa mặt hàng thứ mấy?: ");
-        int displayNumber;
-        try {
-            displayNumber = Integer.parseInt(sc.nextLine().trim());
-        } catch (NumberFormatException e) {
-            System.out.println("Không tìm thấy mặt hàng.");
-            return;
-        }
-
-        if (displayNumber <= 0 || displayNumber > cart.size()) {
-            System.out.println("Không tìm thấy mặt hàng.");
-            return;
-        }
-
-        removeItem(displayNumber - 1);
-    }
-
-    static void addItem(Product product, int quantity) {
-        cart.add(new CartItem(product, quantity));
-    }
-
-    static void removeItem(int index) {
-        if (index >= 0 && index < cart.size()) {
-            cart.remove(index);
-        }
-    }
-
-    static void printItems() {
-        System.out.println("Khách hàng: " + currentCustomer.toString());
-        if (cart.isEmpty()) {
-            System.out.println("Giỏ hàng đang trống.");
-            return;
-        }
-
-        for (int i = 0; i < cart.size(); i++) {
-            CartItem item = cart.get(i);
-            Product p = item.getProduct();
-            System.out.printf("%d. %s | %s | %.1f | SL: %d | Thành tiền: %.1f\n",
-                    (i + 1),
-                    p.getId(),
-                    p.getDescription(),
-                    p.getPrice(),
-                    item.getQuantity(),
-                    item.getTotal());
-        }
-    }
-
-    static double calculateTotal() {
-        double total = 0.0;
-        for (CartItem item : cart) {
-            total += item.getTotal();
-        }
-        return total;
+        paymentService.pay(orderId);
     }
 }
